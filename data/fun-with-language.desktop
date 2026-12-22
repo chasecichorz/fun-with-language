@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Fun with Language
+GenericName=Talking dictionary and word games
+Comment=Dictionary, thesaurus, spelling help and word games that talk
+Exec=fun-with-language
+Icon=fun-with-language
+Terminal=false
+Categories=Education;Game;Languages;WordGame;
+Keywords=dictionary;thesaurus;spelling;words;hangman;anagram;spelling bee;grammar;
