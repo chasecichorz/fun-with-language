@@ -17,7 +17,7 @@
       checks.${system} = {
         unit = package;
         ui = pkgs.runCommand "fun-with-language-ui-test" {
-          nativeBuildInputs = [ pkgs.xvfb-run pkgs.xorg.xorgserver pkgs.dbus pkgs.xdotool pkgs.python3 package ];
+          nativeBuildInputs = [ pkgs.xvfb-run pkgs.xorg-server pkgs.dbus pkgs.xdotool pkgs.python3 package ];
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
           export HOME=$TMPDIR

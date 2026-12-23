@@ -295,6 +295,118 @@ class Lexicon:
                     return pos, m.definition
         return None, None
 
+    # ---- word tools --------------------------------------------------
+    def in_pos(self, word, pos):
+        return self._in_pos(word, pos)
+
+    def parts_of_speech(self, word):
+        return [p for p in POS_ORDER if self._in_pos(word, p)]
+
+    def inflections(self, base, pos):
+        """WordNet's irregular forms of a base word: run -> ran, running."""
+        return [r[0] for r in self.db.execute(
+            "SELECT DISTINCT form FROM exceptions WHERE base = ? AND pos = ? ORDER BY rowid", (base, pos))]
+
+    def homophones(self, word):
+        """Words said exactly the same way (from the CMU Pronouncing
+        Dictionary): flour and flower. Spelling variants (disc, disk) are
+        left out, as they are one word."""
+        word = self.clean(word)
+        out = []
+        for phones in self.pronunciations(word):
+            for (w,) in self.db.execute(
+                    "SELECT DISTINCT p.word FROM pron p JOIN words w ON w.word = p.word "
+                    "WHERE p.phones = ? AND p.word != ? AND w.in_hunspell = 1 "
+                    "AND p.word NOT LIKE '%.%' ORDER BY w.freq DESC", (phones, word)):
+                if len(w) > 1 and w not in out and not self.same_meaning(word, w):
+                    out.append(w)
+        return out
+
+    def same_meaning(self, a, b):
+        return self.db.execute(
+            "SELECT 1 FROM senses x JOIN senses y ON x.synset = y.synset WHERE x.word = ? AND y.word = ? LIMIT 1",
+            (a, b)).fetchone() is not None
+
+    def sound_alike_groups(self, min_freq=1):
+        """Groups of common words that sound the same, for Mixed-up Words."""
+        rows = self.db.execute(
+            "SELECT p.phones, group_concat(DISTINCT p.word) FROM pron p JOIN words w ON w.word = p.word "
+            "WHERE w.in_hunspell = 1 AND w.freq >= ? AND length(p.word) > 1 AND p.word NOT LIKE '%.%' "
+            "GROUP BY p.phones HAVING count(DISTINCT p.word) > 1", (min_freq,)).fetchall()
+        groups = []
+        for _, words in rows:
+            ws = sorted(set(words.split(",")))
+            kept = []
+            for w in ws:
+                if not any(self.same_meaning(w, k) for k in kept):
+                    kept.append(w)
+            if len(kept) > 1 and kept not in groups:
+                groups.append(kept)
+        groups.sort()
+        return groups
+
+    def wildcard(self, pattern, limit=500):
+        """Words that fit a pattern: ? is one letter, * any number of
+        letters (none too). "c?t" finds cat and cut; "*tion" words ending
+        in tion; "un*able" unbelievable. Most common words first."""
+        p = self.clean(pattern)
+        if not p or not re.fullmatch(r"[a-z?*' -]+", p) or not re.search(r"[a-z?]", p):
+            return []
+        sql = ("SELECT word FROM words WHERE word GLOB ? AND (in_hunspell = 1 OR (in_wordnet = 1 AND freq > 0))")
+        args = [p]
+        if "*" not in p:
+            sql += " AND length = ?"
+            args.append(len(p))
+        sql += " ORDER BY freq DESC, word"
+        out = []
+        extra = set(" '-") - set(p)
+        for (w,) in self.db.execute(sql, args):
+            if extra & set(w):
+                continue
+            out.append(w)
+            if len(out) >= limit:
+                break
+        return out
+
+    def family(self, word, limit=40):
+        """Words of the same kind: the other kinds of what the word is a kind
+        of (WordNet sister terms). apple -> pear, quince. Returns
+        [(what they are, [words])], one group for each of the first senses."""
+        word = self.clean(word)
+        head = word if self._has_senses(word) else (self.base_forms(word) or [None])[0]
+        if not head:
+            return []
+        groups = []
+        seen = {head}
+        for pos in ("n", "v"):
+            sids = [r[0] for r in self.db.execute(
+                "SELECT synset FROM senses WHERE word = ? AND pos = ? ORDER BY rank LIMIT 3", (head, pos))]
+            for sid in sids:
+                for (parent,) in self.db.execute(
+                        "SELECT dst FROM pointers WHERE src = ? AND kind IN ('@', '@i')", (sid,)):
+                    prow = self.db.execute("SELECT lemmas FROM synsets WHERE id = ?", (parent,)).fetchone()
+                    if not prow:
+                        continue
+                    words = []
+                    for (child,) in self.db.execute(
+                            "SELECT dst FROM pointers WHERE src = ? AND kind IN ('~', '~i')", (parent,)):
+                        if child == sid:
+                            continue
+                        row = self.db.execute("SELECT lemmas FROM synsets WHERE id = ?", (child,)).fetchone()
+                        if row:
+                            w = row[0].split("\t")[0]
+                            if w not in seen and w not in GAME_SKIP:
+                                seen.add(w)
+                                words.append(w)
+                    if words:
+                        words.sort(key=lambda w: (-self.freq(w), w))
+                        groups.append((prow[0].split("\t")[0], words[:limit]))
+        return groups
+
+    def freq(self, word):
+        row = self.db.execute("SELECT freq FROM words WHERE word = ?", (word,)).fetchone()
+        return row[0] if row else 0
+
     def random_rng(self, seed=None):
         return random.Random(seed)
 

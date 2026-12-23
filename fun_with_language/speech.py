@@ -72,8 +72,12 @@ DEFAULTS = {
     "voice": "auto",         # auto (Keynote Gold if installed), default, or an engine
     "rate": 0,               # -100 to 100
     "pitch": 0,              # -100 to 100
+    "volume": 0,             # -100 to 100, Speech Dispatcher's own scale
     "sounds": True,
     "level": "easy",
+    "source": "level",       # game words: level, mine (My Word List 1) or mine2 (list 2)
+    "length": 0,             # game word length, 0 for the level's own
+    "some_letters": False,   # Anagrams: words from some of the letters count too
 }
 
 
@@ -132,6 +136,9 @@ class _LogClient:
     def set_pitch(self, v):
         self._write("PITCH %d" % v)
 
+    def set_volume(self, v):
+        self._write("VOLUME %d" % v)
+
     def close(self):
         pass
 
@@ -178,6 +185,7 @@ class Speaker:
                 self.engine = None
             self.client.set_rate(int(self.settings.get("rate", 0)))
             self.client.set_pitch(int(self.settings.get("pitch", 0)))
+            self.client.set_volume(int(self.settings.get("volume", 0)))
         except Exception:
             pass
 

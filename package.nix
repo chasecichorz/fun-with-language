@@ -2,10 +2,10 @@
 # lives in Sona's team-software folder); "nix build" here does the same.
 { lib, stdenvNoCC, fetchurl, makeWrapper, wrapGAppsHook3, gobject-introspection
 , gtk3, gsettings-desktop-schemas, python3, wordnet, hunspellDicts, speechd, pipewire
-, enchant, src, version ? "1.0.0" }:
+, enchant, src, version ? "1.1.0" }:
 
 let
-  python = python3.withPackages (p: [ p.pygobject3 p.pycairo p.pyenchant ]);
+  python = python3.withPackages (p: [ p.pygobject3 p.pycairo p.pyenchant p.pyphen ]);
   # The CMU Pronouncing Dictionary (BSD-style license), pinned.
   cmudict = fetchurl {
     url = "https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict";
@@ -51,6 +51,8 @@ stdenvNoCC.mkDerivation {
     install -Dm644 DATA-LICENSES.txt $out/share/licenses/fun-with-language/DATA-LICENSES.txt
     install -Dm644 ${wordnet}/lib/wnres/license.txt $out/share/licenses/fun-with-language/WordNet-LICENSE.txt
     install -Dm644 ${hunspell}/share/doc/*.txt $out/share/licenses/fun-with-language/SCOWL-README.txt
+    install -Dm644 ${python3.pkgs.pyphen}/${python3.sitePackages}/pyphen/dictionaries/README_hyph_en_US.txt \
+      $out/share/licenses/fun-with-language/hyph_en_US-README.txt
     runHook postInstall
   '';
 
@@ -65,7 +67,7 @@ stdenvNoCC.mkDerivation {
 
   meta = {
     description = "Talking dictionary, thesaurus, spelling help and word games";
-    homepage = "https://github.com/chasecichorz/fun-with-language";
+    homepage = "https://github.com/sona-linux/fun-with-language";
     license = with lib.licenses; [ gpl3Plus ];
     mainProgram = "fun-with-language";
     platforms = lib.platforms.linux;

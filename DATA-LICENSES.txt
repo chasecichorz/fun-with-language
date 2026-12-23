@@ -2,12 +2,16 @@ Fun with Language: licenses of the word data
 =============================================
 
 The program is GPL-3.0-or-later (see LICENSE). Its word index
-(words.sqlite) is built at package build time from the three free sources
-below. Their own terms stay with their data, and are repeated here as they
+(words.sqlite) is built at package build time from the first three free
+sources below; the fourth is read at run time. Their own terms stay with their data, and are repeated here as they
 ask. None of them is changed in meaning; the index only rearranges them.
 
+Split points in Word Info come from the en_US hyphenation patterns (4.
+below), read at run time through the Pyphen library.
+
 The sounds are made by fun_with_language/sounds.py and are GPL-3.0-or-later
-like the program. The Grammar Guide was written for Fun with Language.
+like the program. The Grammar Guide, the Grammar Quiz, the Mixed-up Words
+list and the Keyboard Wizard sentences were written for Fun with Language.
 
 
 1. WordNet 3.0 (meanings, examples, parts of speech, thesaurus)
@@ -98,3 +102,49 @@ above copyright notice appears in all copies and that both the above
 copyright notice and this notice appear in supporting documentation.  Kevin
 Atkinson makes no representations about the suitability of this database for
 any purpose.  It is provided "as is" without express or implied warranty.
+
+
+4. en_US hyphenation patterns, hyph_en_US.dic (split points)
+   From the Hyphen library, by way of Pyphen  -  BSD-style
+-------------------------------------------------------------------
+License
+
+BSD-style. Unlimited copying, redistribution and modification of this file
+is permitted with this copyright and license information.
+
+See original license in this file.
+
+Conversion and modifications by László Németh (nemeth at OOo).
+
+Based on the plain TeX hyphenation table
+(http://tug.ctan.org/text-archive/macros/plain/base/hyphen.tex) and
+the TugBoat hyphenation exceptions log in
+http://www.ctan.org/tex-archive/info/digests/tugboat/tb0hyf.tex, processed
+by the hyphenex.sh script (see in the same directory).
+
+Originally developed and distributed with the Hyphen hyphenation library,
+see http://hunspell.sourceforge.net/ for the source files and the conversion
+scripts.
+
+Licenses
+
+hyphen.tex:
+% The Plain TeX hyphenation tables [NOT TO BE CHANGED IN ANY WAY!]
+% Unlimited copying and redistribution of this file are permitted as long
+% as this file is not modified. Modifications are permitted, but only if
+% the resulting file is not named hyphen.tex.
+
+output of hyphenex.sh:
+% Hyphenation exceptions for US English, based on hyphenation exception
+% log articles in TUGboat.
+%
+% Copyright 2007 TeX Users Group.
+% You may freely use, modify and/or distribute this file.
+%
+% This is an automatically generated file.  Do not edit!
+%
+% Please contact the TUGboat editorial staff <tugboat@tug.org>
+% for corrections and omissions.
+
+hyph_en_US.txt:
+See the previous licenses.
