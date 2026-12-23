@@ -31,19 +31,29 @@ SOUNDS = {
     "start": [(587, 0.09, "triangle"), (880, 0.16, "triangle")],
     "tick": [(1400, 0.02, "sine")],
     "open": [(440, 0.05, "sine"), (554, 0.08, "sine")],
+    # A letter or word falling in: a short slide down.
+    "drop": [((1200, 600), 0.18, "sine")],
+    # A word that lands: a low thump.
+    "land": [((180, 90), 0.20, "triangle")],
+    # A word blasted: a quick slide up.
+    "blast": [((400, 1400), 0.14, "triangle"), (1400, 0.05, "sine")],
+    # A flashcard turning over.
+    "flip": [(700, 0.03, "triangle"), (0, 0.02, "sine"), (900, 0.04, "triangle")],
 }
 
 
 def tone(freq, seconds, shape, volume=0.35):
+    """freq is a number, or (start, end) for a slide from one to the other."""
     n = int(RATE * seconds)
     out = []
     fade = max(1, int(RATE * 0.008))
+    start, end = freq if isinstance(freq, tuple) else (freq, freq)
+    phase = 0.0
     for i in range(n):
-        if freq <= 0:
+        if start <= 0:
             out.append(0.0)
             continue
-        t = i / RATE
-        phase = (t * freq) % 1.0
+        phase = (phase + (start + (end - start) * i / max(n - 1, 1)) / RATE) % 1.0
         if shape == "sine":
             v = math.sin(2 * math.pi * phase)
         elif shape == "triangle":
