@@ -2,7 +2,7 @@
 # lives in Sona's team-software folder); "nix build" here does the same.
 { lib, stdenvNoCC, fetchurl, makeWrapper, wrapGAppsHook3, gobject-introspection
 , gtk3, gsettings-desktop-schemas, python3, wordnet, hunspellDicts, speechd, pipewire
-, enchant, src, version ? "1.1.0" }:
+, enchant, src, version ? "1.2.0" }:
 
 let
   python = python3.withPackages (p: [ p.pygobject3 p.pycairo p.pyenchant p.pyphen ]);

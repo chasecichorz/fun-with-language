@@ -3,6 +3,11 @@
 
     python3 tests/ui_test.py COMMAND...     (for example: fun-with-language)
 
+FWL_UI_DISPLAYS=40-49 picks its hidden display from those numbers (by
+default 170 to 229), and FWL_UI_TMP=FOLDER makes its temporary folder in
+FOLDER (by default /tmp; keep it short, for the D-Bus socket's path), so
+that helpers working side by side never meet.
+
 Everything runs apart from the person's desktop:
   - its own hidden X display (Xvfb), never :0;
   - its own HOME, XDG_RUNTIME_DIR, XDG_CONFIG_HOME, XDG_DATA_HOME and
@@ -35,7 +40,7 @@ def fail(msg):
 class Run:
     def __init__(self, command):
         self.command = command
-        self.tmp = tempfile.mkdtemp(prefix="fwl-ui-", dir="/tmp")
+        self.tmp = tempfile.mkdtemp(prefix="fwl-ui-", dir=os.environ.get("FWL_UI_TMP", "/tmp"))
         self.procs = []
         self.log = os.path.join(self.tmp, "speech.log")
         self.sound_log = os.path.join(self.tmp, "sound.log")
@@ -95,9 +100,12 @@ class Run:
             if found != os.path.join(self.stubs, name):
                 fail("%s is not the stand-in: %s" % (name, found))
         # A free hidden display, far from :0.
-        for n in range(170, 230):
+        first, last = (int(x) for x in os.environ.get("FWL_UI_DISPLAYS", "170-229").split("-"))
+        for n in range(max(first, 1), last + 1):
             if not os.path.exists("/tmp/.X11-unix/X%d" % n) and not os.path.exists("/tmp/.X%d-lock" % n):
                 break
+        else:
+            fail("no free hidden display from :%d to :%d" % (first, last))
         self.display = ":%d" % n
         self.start(["Xvfb", self.display, "-screen", "0", "1024x768x24", "-nolisten", "tcp"],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -172,6 +180,29 @@ class Run:
 
     def mark(self):
         self.seen = len(self.lines())
+
+    def played(self, part, what, every=False):
+        """Waits for a sound played since the last look whose file has part
+        in its path (a sound of that scheme). every: all of the sounds
+        played since the last look must have it."""
+        seen = getattr(self, "sounds_seen", 0)
+        deadline = time.time() + TIMEOUT
+        new = []
+        while time.time() < deadline:
+            try:
+                with open(self.sound_log) as f:
+                    new = f.read().splitlines()[seen:]
+            except OSError:
+                new = []
+            if new and part in new[-1]:
+                wrong = [line for line in new if part not in line]
+                if every and wrong:
+                    fail("not all sounds had %r: %r (%s)" % (part, wrong, what))
+                self.sounds_seen = seen + len(new)
+                print("ok:", what)
+                return new[-1]
+            time.sleep(0.1)
+        fail("no sound with %r was played; played: %r (%s)" % (part, new, what))
 
     def expect(self, text, what=None):
         deadline = time.time() + TIMEOUT
@@ -394,6 +425,7 @@ def main():
         r.type("e")
         r.key("Return")
         r.expect("SOUND ", "a guess makes a sound")
+        r.played("/soft/", "the sounds are the soft ones, by default", every=True)
         r.key("ctrl+r")
         r.expect("The word:", "Control+R says the word pattern again")
         r.key("Escape")
@@ -529,6 +561,35 @@ def main():
         r.expect("PAGE settings", "E opens Settings")
         r.key("alt+u", "Up")
         r.expect("VOLUME 10", "volume goes to Speech Dispatcher")
+        r.key("alt+c", "Down")
+        r.expect("SCHEME 8-bit (Sound scheme: 8-bit, like an old game console)",
+                 "Alt+C and Down choose the 8-bit sounds; the box says its name and choice")
+        r.expect("SAMPLE 8-bit", "choosing a scheme plays a sample of it")
+        r.played("/8-bit/win.wav", "the sample is the 8-bit win")
+        with open(os.path.join(r.env["XDG_CONFIG_HOME"], "fun-with-language", "settings.json")) as f:
+            if json.load(f).get("sound_scheme") != "8-bit":
+                fail("the sound scheme was not saved")
+        print("ok: the sound scheme is saved")
+        r.key("alt+o")
+        r.expect("SAMPLE 8-bit", "Alt+O, Hear the sounds, plays the sample again")
+        r.played("/8-bit/win.wav", "the 8-bit win again")
+        r.key("Escape")
+        r.expect("PAGE main")
+        r.key("a")
+        r.expect("PAGE games")
+        r.key("h")
+        r.expect("SPEAK Hangman.", "Hangman again")
+        r.type("e")
+        r.key("Return")
+        r.expect("SOUND ", "a guess makes a sound")
+        r.played("/8-bit/", "the game's sounds are 8-bit now", every=True)
+        r.key("Escape", "Escape")
+        r.expect("PAGE main")
+        r.key("e")
+        r.expect("PAGE settings", "Settings again")
+        r.key("alt+c", "Up")
+        r.expect("SCHEME soft (Sound scheme: Soft, gentle tones)", "and Up goes back to the soft sounds")
+        r.played("/soft/win.wav", "with a sample of the soft ones")
         r.key("Escape")
         r.expect("PAGE main")
         words = os.path.join(r.env["XDG_DATA_HOME"], "fun-with-language", "my-words.json")

@@ -28,7 +28,7 @@ from .games import GAMES, LEVEL_NAMES, LEVELS, Scores  # noqa: E402
 from .grammar import TOPICS  # noqa: E402
 from .lexicon import POS_NAMES, POS_ORDER, Lexicon  # noqa: E402
 from .mixedup import MixedUp  # noqa: E402
-from .sounds import Player  # noqa: E402
+from .sounds import SCHEMES, Player  # noqa: E402
 from .speech import (KEYNOTE_MODULE, MODES, Settings, Speaker, phonetic,  # noqa: E402
                      spelled, spelled_spoken)
 
@@ -47,7 +47,7 @@ M: My Word List, your own words, for the games too.
 R: Recent Words, the last 50 words you looked up.
 G: Grammar Guide.
 A: Games.
-E: Settings, the voice and who reads the screens.
+E: Settings, the voice, the sounds and who reads the screens.
 Keys everywhere: Escape goes back. F1 gives help. Control+R repeats. Control+C copies a definition. Control+Q quits.
 In any result, move to a word and press Enter to look it up in the Dictionary."""
 
@@ -131,6 +131,26 @@ def fill_list(lst, items):
         row.get_accessible().set_name(text)
         lst.add(row)
     lst.show_all()
+
+
+def name_combo(combo, name):
+    """A combo box is a button inside. Both get the name and the current
+    choice ("Sound scheme: Soft, gentle tones"), kept up to date, so a
+    screen reader says what is chosen (as Sona Manager does)."""
+    def apply(*_):
+        text = combo.get_active_text() or ""
+        full = "%s: %s" % (name, text) if text else name
+        combo.get_accessible().set_name(full)
+
+        def each(w):
+            if isinstance(w, Gtk.ToggleButton):
+                w.get_accessible().set_name(full)
+            elif isinstance(w, Gtk.Container):
+                w.forall(each)
+        combo.forall(each)
+    apply()
+    combo.connect("realize", apply)
+    combo.connect("changed", apply)
 
 
 def labelled(text, widget):
@@ -1393,6 +1413,9 @@ class SettingsPage(Page):
             "and Fun with Language speaks only game words and answers, if the next box is checked), "
             "Speak by itself, or Both. The voice is Keynote Gold when Sona's Retro voices are installed. "
             "Rate, pitch and volume change only this program's own voice, through Speech Dispatcher. "
+            "Alt+S turns the sounds on or off. Alt+C chooses the sound scheme: Soft, gentle tones, "
+            "or 8-bit, like an old game console. Choose one with the up and down arrow keys; each "
+            "plays a short sample. Alt+O plays the sample again, Alt+H a test of the voice. "
             "Changes are saved at once.")
 
     def __init__(self, app):
@@ -1436,8 +1459,18 @@ class SettingsPage(Page):
         self.sounds.set_active(s["sounds"])
         self.sounds.connect("toggled", self.changed)
         grid.attach(self.sounds, 0, 6, 2, 1)
+        self.scheme = Gtk.ComboBoxText()
+        for k, v in SCHEMES.items():
+            self.scheme.append(k, v)
+        self.scheme.set_active_id(s["sound_scheme"])
+        name_combo(self.scheme, "Sound scheme")
+        self.scheme.connect("changed", self.scheme_changed)
+        self._row(grid, 7, "Sound s_cheme:", self.scheme)
         self.pack_start(grid, False, False, 0)
-        self.button("_Hear a test", self.test)
+        buttons = Gtk.Box(spacing=6)
+        self.button("_Hear a test", self.test, buttons)
+        self.button("Hear the s_ounds", self.app.sample_sounds, buttons)
+        self.pack_start(buttons, False, False, 0)
         self.ready = True
 
     def _row(self, grid, y, text, widget):
@@ -1465,6 +1498,16 @@ class SettingsPage(Page):
         self.app.player.enabled = s["sounds"]
         self.app.speaker.apply()
 
+    def scheme_changed(self, *_):
+        if not getattr(self, "ready", False):
+            return
+        s = self.app.settings
+        s["sound_scheme"] = self.scheme.get_active_id() or "soft"
+        s.save()
+        self.app.player.set_scheme(s["sound_scheme"])
+        self.app.log("SCHEME %s (%s)" % (s["sound_scheme"], self.scheme.get_accessible().get_name()))
+        self.app.sample_sounds()
+
     def test(self):
         engine = "Keynote Gold" if self.app.speaker.engine == KEYNOTE_MODULE else "this voice"
         self.app.speaker.say("This is %s, at this rate, pitch and volume. Have fun with language!" % engine,
@@ -1475,7 +1518,7 @@ class App:
     def __init__(self, lexicon=None):
         self.settings = Settings()
         self.speaker = Speaker(self.settings)
-        self.player = Player(self.settings["sounds"])
+        self.player = Player(self.settings["sounds"], self.settings["sound_scheme"])
         self.scores = Scores()
         self.mywords = tools.MyWords()
         self.recent = tools.RecentWords()
@@ -1655,6 +1698,11 @@ class App:
     def sound(self, name):
         self.player.play(name)
         self.log("SOUND " + name)
+
+    def sample_sounds(self):
+        """A short sample of the sound scheme, even with the sounds off."""
+        self.player.sample()
+        self.log("SAMPLE " + self.player.scheme)
 
     def message(self, text, title=None):
         dialog = Gtk.MessageDialog(transient_for=self.window, modal=True,

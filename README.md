@@ -65,7 +65,8 @@ team) or `sona add fun-with-language`; remove it the same way
 - In a game, type your answer and press Enter. Alt+R repeats, Alt+N
   starts a new game, Alt+P pauses a game with a clock.
 - Settings: Alt+R who reads the screens, Alt+G game speech, Alt+V voice, Alt+T rate,
-  Alt+P pitch, Alt+U volume, Alt+S sounds, Alt+H hear a test.
+  Alt+P pitch, Alt+U volume, Alt+S sounds, Alt+C sound scheme, Alt+H hear a
+  test of the voice, Alt+O hear the sounds.
 
 ## Speech and the screen reader
 
@@ -91,6 +92,23 @@ Games with a clock (Letter Race, Letris, Word Blaster) always say their
 news with the program's own voice, so the focus can stay in the answer
 box while you type. Their clocks stop while help is open, and Alt+P
 pauses them.
+
+## Sounds
+
+Short sounds go with right and wrong answers, a win, a hint, the clock,
+and the falling letters and words of Letris and Word Blaster. There are
+two sound schemes, with a sound for each of those:
+
+- Soft (the default): gentle tones.
+- 8-bit: like an old game console. Square and pulse waves, a triangle
+  bass, short bursts of noise, a fast arpeggio for a win and a quick
+  falling sweep for a drop.
+
+To choose: Settings (E on the main menu), then Alt+C, Sound scheme, and
+the up and down arrow keys. Each choice plays a short sample at once and
+is saved. The button Hear the sounds (Alt+O) plays the sample again. The
+8-bit sounds are as loud as the soft ones. Play sounds (Alt+S) turns
+all the sounds off.
 
 ## Tools
 
@@ -188,8 +206,9 @@ Split points use the en_US hyphenation patterns of the Hyphen library
 Their full notices are in DATA-LICENSES.txt, and are installed with the
 package in share/licenses/fun-with-language.
 
-The sounds are made by `fun_with_language/sounds.py` (plain tones, no
-recordings) and are under the program's license. The Grammar Guide, the
+The sounds of both schemes are made by `fun_with_language/sounds.py`
+(plain tones and console-style waves, no recordings) and are under the
+program's license. The Grammar Guide, the
 Grammar Quiz, the Mixed-up Words list and all other text were written for
 Fun with Language. No Franklin or
 Merriam-Webster names, sounds, screens or data are used.
@@ -208,3 +227,12 @@ Without Nix, build the index yourself and point the program at it:
     python3 -m fun_with_language.build_index --wordnet WORDNET/dict \
         --cmudict cmudict.dict --hunspell en_US.dic --out data/words.sqlite
     FWL_DB=data/words.sqlite python3 -m unittest discover -s tests
+
+The sounds are written when the package is built, both schemes at once:
+
+    python3 -m fun_with_language.sounds fun_with_language/sounds
+
+writes fun_with_language/sounds/soft and fun_with_language/sounds/8-bit.
+Without them, the program writes them once into
+~/.cache/fun-with-language/sounds. The tests compare the sounds by
+numbers (length, peak, loudness, spectrum); they never play them.
