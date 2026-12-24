@@ -5,7 +5,7 @@ import unittest
 from helpers import HERE as _HERE  # puts the program on the path
 assert _HERE
 from fun_with_language import speech
-from fun_with_language.sounds import SOUNDS, write_all
+from fun_with_language.sounds import SCHEMES, SOUNDS, write_all
 
 
 class Spelling(unittest.TestCase):
@@ -79,10 +79,11 @@ class Sounds(unittest.TestCase):
         import wave
         with tempfile.TemporaryDirectory() as d:
             write_all(d)
-            for name in SOUNDS:
-                with wave.open(os.path.join(d, name + ".wav")) as w:
-                    self.assertGreater(w.getnframes(), 100)
-                    self.assertLess(w.getnframes() / w.getframerate(), 1.0)
+            for scheme in SCHEMES:
+                for name in SOUNDS:
+                    with wave.open(os.path.join(d, scheme, name + ".wav")) as w:
+                        self.assertGreater(w.getnframes(), 100)
+                        self.assertLess(w.getnframes() / w.getframerate(), 1.0)
 
 
 if __name__ == "__main__":

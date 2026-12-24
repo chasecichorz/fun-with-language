@@ -13,6 +13,8 @@
 import json
 import os
 
+from .sounds import DEFAULT_SCHEME, SCHEMES
+
 # Keynote Gold is a BeSTspeech synthesizer; Sona's Retro voices bring it
 # to Speech Dispatcher as this engine (retro-voices-module.nix).
 KEYNOTE_MODULE = "bestspeech-generic"
@@ -74,6 +76,7 @@ DEFAULTS = {
     "pitch": 0,              # -100 to 100
     "volume": 0,             # -100 to 100, Speech Dispatcher's own scale
     "sounds": True,
+    "sound_scheme": DEFAULT_SCHEME,  # soft or 8-bit (sounds.SCHEMES)
     "level": "easy",
     "source": "level",       # game words: level, mine (My Word List 1) or mine2 (list 2)
     "length": 0,             # game word length, 0 for the level's own
@@ -96,6 +99,8 @@ class Settings(dict):
             pass
         if self["mode"] not in MODES:
             self["mode"] = "reader"
+        if self["sound_scheme"] not in SCHEMES:
+            self["sound_scheme"] = DEFAULT_SCHEME
 
     def save(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
